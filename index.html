@@ -1,0 +1,461 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Flashcard Quiz App</title>
+    <style>
+        :root {
+            --primary: #4f46e5;
+            --primary-hover: #4338ca;
+            --danger: #ef4444;
+            --danger-hover: #dc2626;
+            --success: #10b981;
+            --text-main: #1f2937;
+            --text-muted: #6b7280;
+            --bg-body: #f3f4f6;
+            --bg-card: #ffffff;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-body);
+            color: var(--text-main);
+            padding: 2rem 1rem;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+        }
+
+        header {
+            margin-bottom: 2rem;
+            text-align: center;
+        }
+
+        header h1 {
+            color: var(--primary);
+            font-size: 2.5rem;
+            margin-bottom: 0.5rem;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 600px;
+            display: flex;
+            flex-direction: column;
+            gap: 1.5rem;
+        }
+
+        /* Flashcard Container & Flip Logic */
+        .flashcard-wrapper {
+            perspective: 1000px;
+            height: 300px;
+            width: 100%;
+            cursor: pointer;
+        }
+
+        .flashcard {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            transform-style: preserve-3d;
+            transition: transform 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1);
+            border-radius: 1rem;
+        }
+
+        .flashcard.flipped {
+            transform: rotateY(180deg);
+        }
+
+        .card-face {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            backface-visibility: hidden;
+            border-radius: 1rem;
+            padding: 2rem;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+            background: var(--bg-card);
+            border: 1px solid #e5e7eb;
+        }
+
+        .card-back {
+            transform: rotateY(180deg);
+            background-color: #fafafa;
+            border-left: 5px solid var(--primary);
+        }
+
+        .card-label {
+            position: absolute;
+            top: 1rem;
+            left: 1.5rem;
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+            color: var(--text-muted);
+            font-weight: bold;
+        }
+
+        .card-text {
+            font-size: 1.5rem;
+            font-weight: 600;
+            line-height: 1.4;
+        }
+
+        /* Controls & Progress */
+        .controls, .deck-management {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 1rem;
+        }
+
+        .btn {
+            padding: 0.75rem 1.5rem;
+            border: none;
+            border-radius: 0.5rem;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+        }
+
+        .btn-primary { background: var(--primary); color: white; }
+        .btn-primary:hover { background: var(--primary-hover); }
+        .btn-secondary { background: #e5e7eb; color: var(--text-main); }
+        .btn-secondary:hover { background: #d1d5db; }
+        .btn-danger { background: var(--danger); color: white; }
+        .btn-danger:hover { background: var(--danger-hover); }
+        .btn-success { background: var(--success); color: white; }
+        .btn-success:hover { background: #059669; }
+
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .progress-text {
+            font-size: 0.95rem;
+            color: var(--text-muted);
+            font-weight: 500;
+        }
+
+        /* Form styling */
+        .card-form {
+            background: var(--bg-card);
+            padding: 1.5rem;
+            border-radius: 1rem;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
+            border: 1px solid #e5e7eb;
+            display: none;
+            flex-direction: column;
+            gap: 1rem;
+        }
+
+        .form-group {
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+
+        .form-group label {
+            font-size: 0.875rem;
+            font-weight: 600;
+            color: var(--text-main);
+        }
+
+        .form-group textarea {
+            width: 100%;
+            padding: 0.75rem;
+            border: 1px solid #d1d5db;
+            border-radius: 0.5rem;
+            font-size: 1rem;
+            resize: vertical;
+            min-height: 80px;
+        }
+
+        .form-group textarea:focus {
+            outline: 2px solid var(--primary);
+            border-color: transparent;
+        }
+
+        .form-buttons {
+            display: flex;
+            justify-content: flex-end;
+            gap: 0.5rem;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 3rem;
+            background: var(--bg-card);
+            border-radius: 1rem;
+            border: 2px dashed #d1d5db;
+            color: var(--text-muted);
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1>Smart Cards</h1>
+        <p>Master your subjects, one flip at a time.</p>
+    </header>
+
+    <div class="container">
+        <div id="flashcardContainer" class="flashcard-wrapper" onclick="toggleFlip()">
+            <div id="flashcard" class="flashcard">
+                <div class="card-face card-front">
+                    <span class="card-label">Question</span>
+                    <p id="frontText" class="card-text">Loading...</p>
+                </div>
+                <div class="card-face card-back">
+                    <span class="card-label">Answer</span>
+                    <p id="backText" class="card-text">Loading...</p>
+                </div>
+            </div>
+        </div>
+
+        <div id="emptyState" class="empty-state" style="display: none;">
+            <h3>Your deck is empty!</h3>
+            <p style="margin-top: 0.5rem;">Click "Add Card" below to start creating your deck.</p>
+        </div>
+
+        <div class="controls" id="navigationControls">
+            <button class="btn btn-secondary" id="prevBtn" onclick="prevCard()">← Prev</button>
+            <button class="btn btn-primary" id="flipBtn" onclick="event.stopPropagation(); toggleFlip();">Show Answer</button>
+            <button class="btn btn-secondary" id="nextBtn" onclick="nextCard()">Next →</button>
+        </div>
+
+        <div class="deck-management">
+            <span id="progress" class="progress-text">Card 0 of 0</span>
+            <div style="display: flex; gap: 0.5rem;">
+                <button class="btn btn-secondary" id="editBtn" onclick="openEditForm()">Edit</button>
+                <button class="btn btn-danger" id="deleteBtn" onclick="deleteCard()">Delete</button>
+                <button class="btn btn-success" id="addBtn" onclick="openAddForm()">+ Add Card</button>
+            </div>
+        </div>
+
+        <div id="cardForm" class="card-form">
+            <h3 id="formTitle">Add New Flashcard</h3>
+            <div class="form-group">
+                <label for="formFront">Front (Question)</label>
+                <textarea id="formFront" placeholder="Enter your question here..."></textarea>
+            </div>
+            <div class="form-group">
+                <label for="formBack">Back (Answer)</label>
+                <textarea id="formBack" placeholder="Enter the answer here..."></textarea>
+            </div>
+            <div class="form-buttons">
+                <button class="btn btn-secondary" onclick="closeForm()">Cancel</button>
+                <button class="btn btn-primary" id="saveFormBtn" onclick="saveCard()">Save Card</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Initial Default Flashcards Data
+        let flashcards = [
+            { id: 1, front: "What is the capital of France?", back: "Paris" },
+            { id: 2, front: "What does CPU stand for?", back: "Central Processing Unit" },
+            { id: 3, front: "Which planet is known as the Red Planet?", back: "Mars" }
+        ];
+
+        let currentIndex = 0;
+        let isEditing = false;
+        let editId = null;
+
+        // Elements
+        const cardElement = document.getElementById('flashcard');
+        const frontText = document.getElementById('frontText');
+        const backText = document.getElementById('backText');
+        const prevBtn = document.getElementById('prevBtn');
+        const nextBtn = document.getElementById('nextBtn');
+        const flipBtn = document.getElementById('flipBtn');
+        const progressText = document.getElementById('progress');
+        const cardForm = document.getElementById('cardForm');
+        const formTitle = document.getElementById('formTitle');
+        const formFront = document.getElementById('formFront');
+        const formBack = document.getElementById('formBack');
+        const flashcardContainer = document.getElementById('flashcardContainer');
+        const emptyState = document.getElementById('emptyState');
+        const navigationControls = document.getElementById('navigationControls');
+        const editBtn = document.getElementById('editBtn');
+        const deleteBtn = document.getElementById('deleteBtn');
+
+        // Initialize App View
+        function updateUI() {
+            if (flashcards.length === 0) {
+                flashcardContainer.style.display = 'none';
+                navigationControls.style.display = 'none';
+                emptyState.style.display = 'block';
+                editBtn.style.disabled = true;
+                deleteBtn.style.disabled = true;
+                progressText.textContent = "Card 0 of 0";
+                return;
+            }
+
+            flashcardContainer.style.display = 'block';
+            navigationControls.style.display = 'flex';
+            emptyState.style.display = 'none';
+            editBtn.style.disabled = false;
+            deleteBtn.style.disabled = false;
+
+            // Enforce bounds
+            if (currentIndex >= flashcards.length) currentIndex = flashcards.length - 1;
+            if (currentIndex < 0) currentIndex = 0;
+
+            // Reset flip position when changing cards
+            cardElement.classList.remove('flipped');
+            flipBtn.textContent = "Show Answer";
+
+            // Update text contents
+            frontText.textContent = flashcards[currentIndex].front;
+            backText.textContent = flashcards[currentIndex].back;
+
+            // Update disabled buttons states
+            prevBtn.disabled = currentIndex === 0;
+            nextBtn.disabled = currentIndex === flashcards.length - 1;
+
+            // Progress text
+            progressText.textContent = `Card ${currentIndex + 1} of ${flashcards.length}`;
+        }
+
+        // Card flip handler
+        function toggleFlip() {
+            if (flashcards.length === 0) return;
+            cardElement.classList.toggle('flipped');
+            
+            if (cardElement.classList.contains('flipped')) {
+                flipBtn.textContent = "Show Question";
+            } else {
+                flipBtn.textContent = "Show Answer";
+            }
+        }
+
+        // Navigation functions
+        function nextCard() {
+            if (currentIndex < flashcards.length - 1) {
+                currentIndex++;
+                updateUI();
+            }
+        }
+
+        function prevCard() {
+            if (currentIndex > 0) {
+                currentIndex--;
+                updateUI();
+            }
+        }
+
+        // CRUD: Form Openers
+        function openAddForm() {
+            isEditing = false;
+            formTitle.textContent = "Add New Flashcard";
+            formFront.value = "";
+            formBack.value = "";
+            cardForm.style.display = 'flex';
+            cardForm.scrollIntoView({ behavior: 'smooth' });
+        }
+
+        function openEditForm() {
+            if (flashcards.length === 0) return;
+            isEditing = true;
+            const currentCard = flashcards[currentIndex];
+            editId = currentCard.id;
+            
+            formTitle.textContent = "Edit Flashcard";
+            formFront.value = currentCard.front;
+            formBack.value = currentCard.back;
+            cardForm.style.display = 'flex';
+            cardForm.scrollIntoView({ behavior: 'smooth' });
+        }
+
+        function closeForm() {
+            cardForm.style.display = 'none';
+        }
+
+        // CRUD: Create & Update
+        function saveCard() {
+            const frontVal = formFront.value.trim();
+            const backVal = formBack.value.trim();
+
+            if (!frontVal || !backVal) {
+                alert("Please fill out both the Question and the Answer fields.");
+                return;
+            }
+
+            if (isEditing) {
+                // Update implementation
+                flashcards = flashcards.map(card => {
+                    if (card.id === editId) {
+                        return { ...card, front: frontVal, back: backVal };
+                    }
+                    return card;
+                });
+            } else {
+                // Create implementation
+                const newCard = {
+                    id: Date.now(), // simple unique timestamp id
+                    front: frontVal,
+                    back: backVal
+                };
+                flashcards.push(newCard);
+                currentIndex = flashcards.length - 1; // Snap directly to the newly added card
+            }
+
+            closeForm();
+            updateUI();
+        }
+
+        // CRUD: Delete
+        function deleteCard() {
+            if (flashcards.length === 0) return;
+            
+            if (confirm("Are you sure you want to delete this flashcard?")) {
+                flashcards.splice(currentIndex, 1);
+                
+                // Adjust index safely if removing the last element
+                if (currentIndex >= flashcards.length && currentIndex > 0) {
+                    currentIndex--;
+                }
+                updateUI();
+            }
+        }
+
+        // Keyboard navigation shortcuts
+        document.addEventListener('keydown', (e) => {
+            // Avoid triggering shortcuts if user typing inside the form textareas
+            if (document.activeElement.tagName === 'TEXTAREA') return;
+
+            if (e.key === ' ') {
+                e.preventDefault(); // stop space bar scrolling page down
+                toggleFlip();
+            } else if (e.key === 'ArrowRight') {
+                nextCard();
+            } else if (e.key === 'ArrowLeft') {
+                prevCard();
+            }
+        });
+
+        // Fire initial load
+        updateUI();
+    </script>
+</body>
+</html>
