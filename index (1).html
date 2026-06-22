@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Random Quote Generator</title>
+    <style>
+        :root {
+            --bg-gradient: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            --card-bg: rgba(255, 255, 255, 0.95);
+            --text-color: #2d3748;
+            --author-color: #4a5568;
+            --btn-bg: #764ba2;
+            --btn-hover: #5a3284;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+        }
+
+        body {
+            background: var(--bg-gradient);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 1.5rem;
+        }
+
+        .quote-container {
+            background: var(--card-bg);
+            padding: 2.5rem;
+            border-radius: 1.5rem;
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.2), 0 10px 10px -5px rgba(0, 0, 0, 0.1);
+            max-width: 550px;
+            width: 100%;
+            text-align: center;
+            position: relative;
+            transition: transform 0.3s ease;
+        }
+
+        .quote-box {
+            min-height: 120px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            margin-bottom: 2rem;
+        }
+
+        .quote-text {
+            font-size: 1.5rem;
+            font-weight: 600;
+            color: var(--text-color);
+            line-height: 1.4;
+            margin-bottom: 1rem;
+            transition: opacity 0.4s ease;
+        }
+
+        .quote-text::before {
+            content: "“ ";
+            font-size: 2rem;
+            color: var(--btn-bg);
+            font-family: Georgia, serif;
+        }
+
+        .quote-text::after {
+            content: " ”";
+            font-size: 2rem;
+            color: var(--btn-bg);
+            font-family: Georgia, serif;
+        }
+
+        .quote-author {
+            font-size: 1rem;
+            font-style: italic;
+            color: var(--author-color);
+            font-weight: 500;
+            transition: opacity 0.4s ease;
+        }
+
+        .quote-author::before {
+            content: "— ";
+        }
+
+        .btn-new-quote {
+            background-color: var(--btn-bg);
+            color: white;
+            border: none;
+            padding: 0.85rem 2rem;
+            font-size: 1rem;
+            font-weight: 600;
+            border-radius: 50px;
+            cursor: pointer;
+            box-shadow: 0 4px 6px rgba(118, 75, 162, 0.3);
+            transition: all 0.2s ease;
+            outline: none;
+        }
+
+        .btn-new-quote:hover {
+            background-color: var(--btn-hover);
+            transform: translateY(-2px);
+            box-shadow: 0 7px 14px rgba(118, 75, 162, 0.4);
+        }
+
+        .btn-new-quote:active {
+            transform: translateY(0);
+        }
+
+        .fade-out {
+            opacity: 0;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="quote-container">
+        <div class="quote-box">
+            <p id="text" class="quote-text">Loading inspiration...</p>
+            <p id="author" class="quote-author">Please wait</p>
+        </div>
+        <button id="newQuoteBtn" class="btn-new-quote">New Quote</button>
+    </div>
+
+    <script>
+        const quotes = [
+            { text: "The only way to do great work is to love what you do.", author: "Steve Jobs" },
+            { text: "Believe you can and you're halfway there.", author: "Theodore Roosevelt" },
+            { text: "Success is not final, failure is not fatal: it is the courage to continue that counts.", author: "Winston Churchill" },
+            { text: "It always seems impossible until it's done.", author: "Nelson Mandela" },
+            { text: "The future belongs to those who believe in the beauty of their dreams.", author: "Eleanor Roosevelt" },
+            { text: "Do what you can, with what you have, where you are.", author: "Theodore Roosevelt" },
+            { text: "In the middle of every difficulty lies opportunity.", author: "Albert Einstein" },
+            { text: "Your time is limited, so don't waste it living someone else's life.", author: "Steve Jobs" },
+            { text: "The mind is everything. What you think you become.", author: "Buddha" },
+            { text: "An unexamined life is not worth living.", author: "Socrates" }
+        ];
+
+        const textElement = document.getElementById('text');
+        const authorElement = document.getElementById('author');
+        const buttonElement = document.getElementById('newQuoteBtn');
+
+        let lastIndex = -1;
+
+        function getRandomQuote() {
+            let randomIndex;
+            do {
+                randomIndex = Math.floor(Math.random() * quotes.length);
+            } while (randomIndex === lastIndex);
+
+            lastIndex = randomIndex;
+            return quotes[randomIndex];
+        }
+
+        function displayQuote() {
+            textElement.classList.add('fade-out');
+            authorElement.classList.add('fade-out');
+
+            setTimeout(() => {
+                const quote = getRandomQuote();
+                textElement.textContent = quote.text;
+                authorElement.textContent = quote.author;
+
+                textElement.classList.remove('fade-out');
+                authorElement.classList.remove('fade-out');
+            }, 300);
+        }
+
+        buttonElement.addEventListener('click', displayQuote);
+        window.addEventListener('DOMContentLoaded', displayQuote);
+    </script>
+</body>
+</html>
